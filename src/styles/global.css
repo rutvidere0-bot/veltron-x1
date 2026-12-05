@@ -1,0 +1,198 @@
+:root {
+  --black: #000000;
+  --obsidian: #08090b;
+  --carbon: #24272d;
+  --titanium: #b8bec7;
+  --red: #e21d38;
+  --ice: #f4f6f8;
+  --midnight: #101b2d;
+  --font-display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif;
+  --font-body: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gutter: clamp(16px, 4vw, 56px);
+  --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --nav-h: 64px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--black); color: var(--ice); -webkit-text-size-adjust: 100%; }
+body, #root { color: var(--ice); }
+body { margin: 0; background: var(--black); font-family: var(--font-body); overflow-x: clip; }
+/* No scrolling while the loader runs, so the entrance always starts at frame 1. */
+html[data-stage='loading'] { overflow: hidden; }
+img, canvas, video { display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+:focus-visible { outline: 2px solid var(--titanium); outline-offset: 4px; border-radius: 2px; }
+
+/* ---------- Skip link (only visible on keyboard focus) ---------- */
+.skip-link {
+  position: fixed; top: 12px; left: 12px; z-index: 100;
+  padding: 10px 16px; background: var(--ice); color: var(--black);
+  font: 600 13px/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible { transform: none; outline-offset: 2px; }
+
+/* ---------- Loader ---------- */
+.loader {
+  position: fixed; inset: 0; z-index: 60; background: var(--black);
+  display: grid; place-items: center;
+  opacity: 1; transition: opacity 1100ms var(--ease);
+}
+.loader.is-leaving { opacity: 0; pointer-events: none; }
+.loader-video {
+  /* The V emblem fills ~67 % of the video width: 224 px wide video => ~150 px emblem (desktop), 149 px => ~100 px (phones). */
+  width: 224px; aspect-ratio: 16 / 9; height: auto; background: var(--black); pointer-events: none;
+  /* The encoded black is ~#050707. Pull it to true #000, then feather the (now tiny) rectangle's edges. */
+  filter: url(#veltron-true-black);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+@media (max-width: 1024px) { .loader-video { width: 186px; } }
+@media (max-width: 640px), (max-height: 520px) { .loader-video { width: 149px; } }
+.loader-video::-webkit-media-controls { display: none !important; }
+/* No native play button, overlay or control bar in any engine (WebKit/Blink pseudo-elements). */
+.loader-video::-webkit-media-controls-panel,
+.loader-video::-webkit-media-controls-enclosure,
+.loader-video::-webkit-media-controls-overlay-enclosure,
+.loader-video::-webkit-media-controls-play-button,
+.loader-video::-webkit-media-controls-overlay-play-button,
+.loader-video::-webkit-media-controls-start-playback-button,
+.loader-video::-webkit-media-controls-fullscreen-button { display: none !important; -webkit-appearance: none; appearance: none; opacity: 0 !important; }
+/* Video and its frame-based fallback share the same cell; only one is ever shown. */
+.loader > .loader-video { grid-area: 1 / 1; }
+.loader > .loader-video[hidden] { display: none !important; }
+
+/* ---------- Cinematic entrance (sticky stage, scroll length per breakpoint) ---------- */
+.entrance {
+  --entrance-length: 700vh; --entrance-length: 700svh;
+  position: relative; background: var(--black);
+  height: max(calc(100vh + var(--entrance-length)), 4800px);
+  height: max(calc(100svh + var(--entrance-length)), 4800px);
+}
+@media (max-width: 1024px) { .entrance { --entrance-length: 600vh; --entrance-length: 600svh; } }
+@media (max-width: 640px) and (orientation: portrait) { .entrance { --entrance-length: 520vh; --entrance-length: 520svh; } }
+.entrance[data-reduced] { height: 100vh; height: 100svh; }
+
+.entrance-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--black); }
+/* Full-bleed stage: the whole viewport belongs to the showroom. Its size is the reference for every overlay (cq units). */
+.showroom { position: relative; width: 100%; height: 100%; container-type: size; }
+/* Everything that slides together when the info panel opens. Canvases overhang the stage by --bleed-* so a shift never exposes an edge. */
+.stage-shift { position: absolute; inset: 0; --bleed-x: 0px; --bleed-y: 0px; --shift-x: 0px; --shift-y: 0px; transform: translate3d(var(--shift-x), var(--shift-y), 0); transition: transform 620ms var(--ease); }
+@media (orientation: landscape) { .stage-shift { --bleed-x: 260px; } }
+@media (orientation: portrait) { .stage-shift { --bleed-y: min(440px, 52svh); } }
+.stage-canvas { position: absolute; left: calc(var(--bleed-x) * -1); top: calc(var(--bleed-y) * -1); width: calc(100% + var(--bleed-x) * 2); height: calc(100% + var(--bleed-y) * 2); }
+.frame-canvas { background: var(--black); }
+
+/* The 16:9 frame rectangle (contain). Overlays that must track the picture live in it: hotspots, hint, tagline plate. */
+.frame-box {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); container-type: inline-size; pointer-events: none;
+  width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9;
+}
+/* Soft falloff of the extended area, starting exactly at the frame edge (the extension itself is the frame's own edge pixels). */
+.frame-fade { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; pointer-events: none; }
+.frame-fade::before, .frame-fade::after { content: ''; position: absolute; left: -40vw; right: -40vw; height: 70vh; }
+.frame-fade::before { bottom: 100%; background: linear-gradient(to top, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5) 18%, rgba(0, 0, 0, 0.88) 52%, #000); }
+.frame-fade::after { top: 100%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.72) 7%, rgba(0, 0, 0, 0.96) 18%, #000 34%); }
+
+/* Tagline reveal plate (see Tagline.tsx). Crop rectangle of Starting frame 1: x 300, y 416, 676 x 40 px of 1280 x 720. */
+.tagline-plate { position: absolute; left: 23.4375%; top: 57.7778%; width: 52.8125%; height: 5.5556%; background: #000; overflow: visible; }
+.veltron-tagline, .veltron-tagline .gooey-text-reveal-line { line-height: 0; font-size: 2.2cqw; }
+.tagline-glyphs { display: block; vertical-align: top; width: 52.8125cqw; height: 3.125cqw; overflow: hidden; white-space: nowrap; color: transparent; user-select: none; -webkit-user-select: none; background: url('/assets/brand/tagline-glyphs.png') 0 0 / 100% 100% no-repeat; }
+html[data-tagline='pending']:not([data-stage='loading']) { overflow: hidden; overscroll-behavior: none; }
+
+/* Portrait: park the frame in the upper half and leave the black below for the hero copy. */
+
+
+/* ---------- Hero copy ---------- */
+.hero-copy {
+  position: absolute; z-index: 2; pointer-events: none;
+  opacity: 0; transform: translateY(14px);
+  transition: opacity 900ms var(--ease) 150ms, transform 900ms var(--ease) 150ms;
+  left: max(var(--gutter), calc((100vw - min(100cqw, 100cqh * 16 / 9)) / 2 + 4cqw));
+  left: calc(50% - min(100cqw, 100cqh * 16 / 9) / 2 + 4.2%);
+  top: 50%; margin-top: calc(min(100cqw, 100cqh * 16 / 9) * 9 / 16 * -0.32);
+  width: calc(min(100cqw, 100cqh * 16 / 9) * 0.3);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
+}
+html[data-stage='hero'] .hero-copy { opacity: 1; transform: none; pointer-events: auto; }
+.hero-title { margin: 0; font: 400 clamp(18px, 3.1vw, 54px)/1.08 var(--font-display); letter-spacing: 0.04em; color: var(--ice); }
+.hero-tagline { margin: 1.1em 0 0; font: 600 clamp(9px, 0.95vw, 15px)/1.3 var(--font-body); letter-spacing: 0.5em; text-transform: uppercase; color: var(--titanium); }
+.hero-lede { margin: 1.6em 0 0; font: 400 clamp(11px, 1.05vw, 17px)/1.6 var(--font-body); color: var(--ice); max-width: 28ch; }
+.hero-fine { margin: 0.9em 0 0; font: 400 clamp(9px, 0.7vw, 11px)/1.4 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--titanium); opacity: 0.8; }
+
+/* Portrait: frame stays centred (matches the loader); copy sits in the black space beneath it. */
+@media (orientation: portrait) {
+  .hero-copy {
+    left: var(--gutter); right: var(--gutter); width: auto; margin-top: 0; text-align: center; text-shadow: none;
+    top: calc(50% + min(100cqw, 100cqh * 16 / 9) * 9 / 32 + clamp(20px, 5svh, 56px));
+  }
+  .hero-title { font-size: clamp(22px, 7vw, 40px); }
+  .hero-tagline { font-size: clamp(10px, 2.8vw, 14px); letter-spacing: 0.42em; margin-top: 0.9em; }
+  .hero-lede { font-size: clamp(13px, 3.6vw, 18px); margin-inline: auto; max-width: 30ch; margin-top: 1.2em; }
+  .hero-fine { font-size: 10px; }
+}
+/* Short landscape phones: wider text column, tighter type. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hero-copy { width: calc(min(100cqw, 100cqh * 16 / 9) * 0.25); margin-top: calc(min(100cqw, 100cqh * 16 / 9) * 9 / 16 * -0.26); }
+  .hero-title { font-size: clamp(13px, 2vw, 18px); }
+  .hero-tagline { font-size: 7px; letter-spacing: 0.4em; margin-top: 0.8em; }
+  .hero-lede { font-size: 9px; margin-top: 0.9em; line-height: 1.45; }
+  .hero-fine { font-size: 7px; margin-top: 0.5em; }
+}
+
+/* ---------- Scroll hint ---------- */
+.scroll-hint {
+  position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 2;
+  font: 600 10px/1 var(--font-body); letter-spacing: 0.4em; text-transform: uppercase; color: var(--titanium);
+  opacity: 0; transition: opacity 800ms var(--ease);
+}
+.scroll-hint span { padding-left: 0.4em; }
+.scroll-hint i { display: block; width: 1px; height: 34px; background: linear-gradient(var(--titanium), transparent); transform-origin: top; animation: hint 2.4s var(--ease) infinite; }
+@keyframes hint { 0% { transform: scaleY(0); } 55% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+html[data-stage='intro'][data-tagline='done'] .scroll-hint { opacity: 0.85; transition-delay: 600ms; }
+.entrance[data-reduced] .scroll-hint { display: none; }
+
+/* ---------- Navigation (appears with the hero) ---------- */
+.site-nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 50; height: var(--nav-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 var(--gutter); padding-top: env(safe-area-inset-top);
+  opacity: 0; transform: translateY(-12px); pointer-events: none;
+  transition: opacity 800ms var(--ease) 250ms, transform 800ms var(--ease) 250ms;
+}
+html[data-stage='hero'] .site-nav, .site-nav[data-open] { opacity: 1; transform: none; pointer-events: auto; }
+/* Hide again once the visitor scrolls past the pinned hero into the footer. */
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ice); text-decoration: none; font: 400 13px/1 var(--font-display); letter-spacing: 0.22em; }
+.brand img { width: 36px; height: 36px; }
+.site-nav nav ul { display: flex; gap: clamp(14px, 2.2vw, 36px); list-style: none; margin: 0; padding: 0; }
+.site-nav nav a, .nav-pending {
+  font: 600 11px/1 var(--font-body); letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; color: var(--ice);
+  padding: 10px 2px; display: inline-block; position: relative;
+}
+.site-nav nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 1px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform 400ms var(--ease); }
+.site-nav nav a:hover::after, .site-nav nav a:focus-visible::after { transform: scaleX(1); }
+.nav-pending { color: var(--titanium); opacity: 0.45; cursor: default; }
+.menu-btn { display: none; }
+
+@media (max-width: 1180px) {
+  .menu-btn { display: inline-grid; gap: 7px; align-content: center; justify-items: end; width: 48px; height: 48px; margin-right: -10px; background: none; border: 0; cursor: pointer; color: var(--ice); }
+  .menu-btn i { display: block; height: 1px; background: currentColor; width: 26px; transition: transform 300ms var(--ease), width 300ms var(--ease); }
+  .menu-btn i:last-of-type { width: 16px; }
+  .site-nav[data-open] .menu-btn i:first-of-type { transform: translateY(4px) rotate(45deg); }
+  .site-nav[data-open] .menu-btn i:last-of-type { width: 26px; transform: translateY(-4px) rotate(-45deg); }
+  .site-nav nav {
+    position: fixed; inset: 0; z-index: -1; background: var(--black); padding: calc(var(--nav-h) + 24px) var(--gutter) 32px;
+    display: flex; align-items: flex-start; opacity: 0; visibility: hidden; transition: opacity 400ms var(--ease), visibility 0s linear 400ms;
+  }
+  .site-nav[data-open] nav { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .site-nav nav ul { flex-direction: column; gap: 6px; }
+  .site-nav nav a, .nav-pending { font-size: 15px; padding: 14px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation: none !important; }
+}

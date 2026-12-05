@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+# Sitemap: add SITE_URL at build time once the domain is confirmed

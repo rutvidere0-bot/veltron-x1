@@ -1,0 +1,129 @@
+/* ================= Phase 2: interactive 360° showroom ================= */
+/* The blurred patch baked into the 360 frames sits at x 1133-1200, y 568-652 of 1280x720 (88.5-93.8% / 78.9-90.6%). The hint card covers it. */
+
+
+.rot-layer { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; transition: opacity 700ms ease; }
+.rot-layer[data-live='true'] { opacity: 1; pointer-events: auto; }
+.rot-surface { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.rot-surface[data-dragging='true'] { cursor: grabbing; }
+.rot-surface:focus-visible { outline: 1px solid rgba(244, 246, 248, 0.5); outline-offset: -3px; }
+.rot-canvas { pointer-events: none; }
+
+/* Hotspots */
+.hotspots { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 380ms ease; }
+.rot-surface[data-reveal='true'] .hotspots, .hotspots:has(:focus-visible) { opacity: 1; }
+.rot-surface[data-dragging='true'] .hotspots { opacity: 0; transition-duration: 120ms; }
+.hotspot {
+  position: absolute; left: 0; top: 0; width: 44px; height: 44px; padding: 0; margin: 0;
+  border: 0; background: none; color: var(--ice); cursor: pointer; pointer-events: none;
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent; touch-action: pan-y;
+  will-change: transform, opacity;
+}
+.rot-surface[data-reveal='true'] .hotspot[data-on='true'], .hotspot:focus-visible { pointer-events: auto; }
+.hotspot[data-on='false'] { pointer-events: none !important; visibility: hidden; }
+.hs-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 12px rgba(244, 246, 248, 0.6); grid-area: 1/1; transition: transform 200ms var(--ease), background 200ms; }
+.hs-ring { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(244, 246, 248, 0.7); grid-area: 1/1; animation: hs-pulse 2.6s ease-out infinite; }
+@keyframes hs-pulse { 0% { transform: scale(0.55); opacity: 0.9; } 100% { transform: scale(1.25); opacity: 0; } }
+.hotspot:hover .hs-dot, .hotspot:focus-visible .hs-dot { background: var(--red); transform: scale(1.35); }
+.hotspot:focus-visible { outline: none; }
+.hotspot:focus-visible .hs-ring { border-color: var(--red); animation: none; opacity: 1; }
+.rot-surface[data-dragging='true'] .hs-ring { animation-play-state: paused; }
+.rot-surface[data-selected] .hotspot:not([data-component='_']) .hs-ring { animation: none; opacity: 0.5; }
+.rot-surface[data-selected] .hotspot[data-component] .hs-dot { opacity: 0.7; }
+.hs-label {
+  position: absolute; left: 50%; top: calc(50% + 18px); transform: translate(-50%, 4px);
+  font: 600 10px/1 var(--font-body); letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap;
+  padding: 5px 8px; border-radius: 999px; background: rgba(8, 9, 11, 0.72); border: 1px solid rgba(244, 246, 248, 0.14);
+  opacity: 0; pointer-events: none; transition: opacity 180ms, transform 180ms var(--ease);
+}
+.hotspot:hover .hs-label, .hotspot:focus-visible .hs-label { opacity: 1; transform: translate(-50%, 0); }
+@media (hover: none) { .hs-label { display: none; } }
+
+/* Drag to Explore: no card. A feathered dark wash (no edge) covers the baked-in patch (x 88.5-93.8%, y 78.9-90.6%); the hint is plain type on top. */
+.drag-hint {
+  position: absolute; pointer-events: none; text-align: center;
+  left: 82.4%; right: 0; top: 70.4%; bottom: 1%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--ice);
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(6, 7, 9, 0.95) 0%, rgba(6, 7, 9, 0.92) 48%, rgba(6, 7, 9, 0) 100%);
+}
+.drag-hint-hand { opacity: 0.9; animation: hint-nudge 2.8s ease-in-out infinite; }
+@keyframes hint-nudge { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+.drag-hint-title { font: 400 max(7px, 0.62cqw)/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.drag-hint-sub { font: 500 max(8px, 0.68cqw)/1.2 var(--font-body); letter-spacing: 0.02em; color: var(--titanium); white-space: nowrap; }
+@container (max-width: 700px) {
+  .drag-hint { left: 64%; right: 0; top: 70%; bottom: 0; gap: 2px; background: radial-gradient(ellipse 40% 50% at 70% 54%, rgba(6, 7, 9, 0.96) 0%, rgba(6, 7, 9, 0.9) 50%, rgba(6, 7, 9, 0) 100%); }
+  .drag-hint-hand { width: 14px; height: 14px; }
+  .drag-hint-title { font-size: 6px; }
+  .drag-hint-sub { font-size: 7.5px; }
+}
+
+/* Hero copy leaves the stage once the visitor starts to explore */
+html[data-explore='true'] .hero-copy { opacity: 0; transform: translateY(8px); pointer-events: none; transition-delay: 0ms; transition-duration: 500ms; }
+html[data-explore='true'] .scroll-hint { opacity: 0; }
+
+/* Liquid Glass panel */
+.info-panel.glass {
+  position: fixed; z-index: 40; outline: none; color: var(--ice);
+  top: max(var(--nav-h), 12px); right: 16px; bottom: auto; max-height: calc(100svh - max(var(--nav-h), 12px) - 16px); min-height: 320px; width: min(420px, 46vw);
+  padding: 28px 26px 24px; border-radius: 26px; overflow: auto; overscroll-behavior: contain;
+  background: linear-gradient(155deg, rgba(244, 246, 248, 0.14), rgba(16, 27, 45, 0.28) 55%, rgba(8, 9, 11, 0.36));
+  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid rgba(244, 246, 248, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.06), inset 0 0 40px rgba(184, 190, 199, 0.06), 0 24px 70px rgba(0, 0, 0, 0.55);
+  transform: translate3d(calc(100% + 32px), 0, 0); opacity: 0; visibility: hidden;
+  transition: transform 560ms var(--ease), opacity 360ms ease, visibility 0s linear 560ms;
+}
+.info-panel.glass[data-open] { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
+.info-grab { display: none; }
+.info-close {
+  position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--ice); background: rgba(244, 246, 248, 0.08); border: 1px solid rgba(244, 246, 248, 0.2); cursor: pointer;
+  transition: background 200ms, border-color 200ms;
+}
+.info-close:hover, .info-close:focus-visible { background: rgba(226, 29, 56, 0.35); border-color: rgba(226, 29, 56, 0.8); outline: none; }
+.info-eyebrow { margin: 0 0 10px; font: 600 10px/1 var(--font-body); letter-spacing: 0.3em; text-transform: uppercase; color: var(--titanium); }
+.info-title { margin: 0; padding-right: 48px; font: 400 clamp(18px, 1.7vw, 24px)/1.15 var(--font-display); letter-spacing: 0.04em; }
+.info-title::after { content: ''; display: block; width: 34px; height: 2px; margin-top: 16px; background: var(--red); }
+.info-blurb { margin: 18px 0 0; font: 400 15px/1.65 var(--font-body); color: var(--ice); opacity: 0.92; }
+.info-specs { margin: 22px 0 0; display: grid; gap: 1px; }
+.info-specs > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid rgba(244, 246, 248, 0.14); }
+.info-specs dt { font: 600 11px/1.4 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--titanium); }
+.info-specs dd { margin: 0; font: 500 14px/1.4 var(--font-body); text-align: right; }
+.info-pending { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid rgba(244, 246, 248, 0.14); font: 600 11px/1.4 var(--font-body); letter-spacing: 0.2em; text-transform: uppercase; color: var(--titanium); }
+.info-actions-slot { min-height: 56px; margin-top: 22px; } /* RadialGlowButton "Enquire to Purchase", later */
+
+/* Bottom sheet: portrait phones and tablets */
+@media (orientation: portrait) and (max-width: 900px) {
+  .info-panel.glass {
+    top: auto; min-height: 0; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-height: min(46svh, 420px);
+    padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 20px 20px;
+    transform: translate3d(0, calc(100% + 40px), 0);
+  }
+  .info-grab { display: block; position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: rgba(244, 246, 248, 0.35); }
+  .info-eyebrow { margin-top: 6px; }
+  .info-blurb { font-size: 14px; }
+  .drag-hint { gap: 4px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .info-panel.glass { top: var(--nav-h); bottom: 10px; right: 10px; min-height: 0; width: min(360px, 44vw); padding: 20px 18px; }
+  .info-blurb { font-size: 13px; line-height: 1.55; }
+}
+
+/* Drawer mode: the glass panel covers the baked-in patch, so the card steps aside instead of sitting under it */
+.drag-hint { transition: opacity 400ms ease; }
+@media not ((orientation: portrait) and (max-width: 900px)) { .rot-surface[data-selected] .drag-hint { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .frame-box, .rot-layer, .info-panel.glass, .drag-hint { transition-duration: 1ms; }
+  .hs-ring, .drag-hint-hand { animation: none; }
+}
+@media (prefers-contrast: more) { .info-panel.glass { background: rgba(8, 9, 11, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* component panel bullet lists */
+.info-group { margin-top: 20px; }
+.info-group-title { margin: 0 0 4px; font: 600 11px/1.4 var(--font-body); letter-spacing: 0.22em; text-transform: uppercase; color: var(--titanium); }
+.info-points { list-style: none; margin: 0; padding: 0; display: grid; }
+.info-points li { position: relative; padding: 10px 0 10px 20px; border-top: 1px solid rgba(244, 246, 248, 0.14); font: 400 14px/1.45 var(--font-body); color: var(--ice); }
+.info-points li::before { content: ''; position: absolute; left: 3px; top: 17px; width: 6px; height: 6px; transform: rotate(45deg); background: var(--red); }
+@media (max-width: 760px), (max-height: 520px) { .info-points li { padding: 7px 0 7px 18px; font-size: 13px; } .info-points li::before { top: 13px; } .info-group { margin-top: 12px; } }

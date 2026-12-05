@@ -1,0 +1,280 @@
+import manifestJson from '../data/frameManifest.json';
+import rotationJson from '../data/rotationManifest.json';
+
+export interface FrameEntry { index: number; path: string; bytes: number }
+export interface FrameManifest {
+  total: number; width: number; height: number; sourceFps: number; totalBytes: number; frames: FrameEntry[];
+}
+export const frameManifest = manifestJson as FrameManifest;
+export const rotationManifest = rotationJson as FrameManifest;
+
+export type FrameSource = ImageBitmap | HTMLImageElement;
+
+export interface FrameCacheOptions {
+  /** Max simultaneous network requests. */
+  concurrency: number;
+  /** Frames to keep prefetched in the direction of travel. */
+  ahead: number;
+  /** Frames to keep prefetched against the direction of travel. */
+  behind: number;
+  /** Upper bound of decoded frames held in memory (≈3.7 MB each at 1280x720). */
+  maxDecoded: number;
+  /** Compressed PNG bytes kept in memory so decoding never waits on the network (≈0.7 MB each). */
+  blobAhead: number;
+  blobBehind: number;
+  /** Max simultaneous decodes. */
+  decodeConcurrency: number;
+  /** Treat the sequence as a seamless loop (360° turntable): indices wrap, distances are circular. */
+  loop?: boolean;
+}
+
+const MAX_ATTEMPTS = 3;
+
+/**
+ * Bounded, prioritised frame store. Reusable by the Phase 2 360° renderer:
+ * construct it with that sequence's manifest and base path.
+ *  - frames are fetched with limited concurrency
+ *  - the wanted window follows the scroll position and direction
+ *  - decoded frames outside the window are evicted (farthest first)
+ *  - first and last frames stay resident
+ */
+export class FrameCache {
+  private frames = new Map<number, FrameSource>();
+  private blobs = new Map<number, Blob>();
+  private decoding = new Set<number>();
+  private fetching = new Set<number>();
+  private attempts = new Map<number, number>();
+  private listeners = new Set<(i: number) => void>();
+  private critical: number[] = [];
+  private wanted: number[] = [];
+  private focusIndex = 0;
+  private pinned: Set<number>;
+  private disposed = false;
+  private paused = false;
+
+  constructor(
+    private baseUrl: string,
+    readonly manifest: FrameManifest,
+    private opts: FrameCacheOptions,
+  ) {
+    this.pinned = opts.loop ? new Set<number>() : new Set([0, manifest.total - 1]);
+  }
+
+  get total() { return this.manifest.total; }
+  private wrapIdx(i: number) { const n = this.manifest.total; return this.opts.loop ? ((i % n) + n) % n : i; }
+  /** Distance between two frame indices (circular for loops). */
+  private dist(a: number, b: number) {
+    const d = Math.abs(a - b);
+    return this.opts.loop ? Math.min(d, this.manifest.total - d) : d;
+  }
+  setConcurrency(n: number) { this.opts = { ...this.opts, concurrency: n }; this.pump(); }
+  /** Stop all loading and drop everything but the pinned frames (frees memory). Resumes on the next focus(). */
+  trim() {
+    this.paused = true;
+    this.critical = []; this.wanted = [];
+    for (const [i, f] of this.frames) if (!this.pinned.has(i)) { if ('close' in f) f.close(); this.frames.delete(i); }
+    for (const i of this.blobs.keys()) if (!this.pinned.has(i)) this.blobs.delete(i);
+  }
+  get(i: number): FrameSource | undefined { return this.frames.get(i); }
+  has(i: number) { return this.frames.has(i); }
+  hasFailed(i: number) { return (this.attempts.get(i) ?? 0) >= MAX_ATTEMPTS && !this.frames.has(i); }
+  get decodedCount() { return this.frames.size; }
+  onFrame(cb: (i: number) => void) { this.listeners.add(cb); return () => { this.listeners.delete(cb); }; }
+
+  /** Load these frames first and exempt them from eviction until released. */
+  setCritical(indices: number[]) { this.critical = indices; this.pump(); }
+  releaseCritical() { this.critical = []; }
+
+  /** Resolves true when every index is decoded, false on timeout/failure. */
+  whenLoaded(indices: number[], timeoutMs: number): Promise<boolean> {
+    const done = () => indices.every((i) => this.frames.has(i));
+    const dead = () => indices.some((i) => this.hasFailed(i));
+    if (done()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const finish = (v: boolean) => { off(); clearTimeout(t); resolve(v); };
+      const off = this.onFrame(() => { if (done()) finish(true); else if (dead()) finish(false); });
+      const t = setTimeout(() => finish(done()), timeoutMs);
+    });
+  }
+
+  /** Re-centre the prefetch window. Cheap; call when the target frame changes. */
+  focus(index: number, direction: 1 | -1 = 1) {
+    this.paused = false;
+    index = this.wrapIdx(index);
+    this.focusIndex = index;
+    const { ahead, behind } = this.opts;
+    const n = this.manifest.total;
+    const w: number[] = [index];
+    for (let k = 1; k <= Math.max(ahead, behind); k++) {
+      if (k <= ahead) w.push(this.wrapIdx(index + direction * k));
+      if (k <= behind) w.push(this.wrapIdx(index - direction * k));
+    }
+    this.wanted = [...new Set(w)].filter((i) => i >= 0 && i < n);
+    this.pump();
+  }
+
+  /** Undo dispose() when the owner mounts again (React StrictMode runs mount → cleanup → mount in dev). */
+  revive() {
+    if (!this.disposed) return;
+    this.disposed = false;
+    this.paused = false;
+    this.pump();
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.blobs.clear();
+    this.frames.forEach((f) => 'close' in f && f.close());
+    this.frames.clear();
+    this.listeners.clear();
+  }
+
+  /** Frames to decode next, nearest the playhead first. */
+  private nextToDecode(): number | undefined {
+    const ok = (i: number) => !this.frames.has(i) && !this.decoding.has(i) && (this.attempts.get(i) ?? 0) < MAX_ATTEMPTS;
+    for (const i of this.critical) if (ok(i)) return i;
+    for (const i of this.wanted) if (ok(i)) return i;
+    return undefined;
+  }
+
+  /** Frames whose compressed bytes should be fetched ahead of time (beyond the decoded window). */
+  private nextToFetch(): number | undefined {
+    const n = this.manifest.total;
+    const ok = (i: number) => i >= 0 && i < n && !this.blobs.has(i) && !this.fetching.has(i) && !this.frames.has(i) && (this.attempts.get(i) ?? 0) < MAX_ATTEMPTS;
+    for (const i of this.critical) if (ok(i)) return i;
+    for (const i of this.wanted) if (ok(i)) return i;
+    const dir = this.wanted.length > 1 ? Math.sign(this.wanted[1] - this.wanted[0]) || 1 : 1;
+    const { blobAhead, blobBehind } = this.opts;
+    for (let k = 1; k <= Math.max(blobAhead, blobBehind); k++) {
+      const a = this.wrapIdx(this.focusIndex + dir * k), b = this.wrapIdx(this.focusIndex - dir * k);
+      if (k <= blobAhead && ok(a)) return a;
+      if (k <= blobBehind && ok(b)) return b;
+    }
+    return undefined;
+  }
+
+  private pump() {
+    if (this.disposed || this.paused) return;
+    // Network: keep the pipe full, priority = decode window, then the byte buffer beyond it.
+    while (this.fetching.size < this.opts.concurrency) {
+      const i = this.nextToFetch();
+      if (i === undefined) break;
+      this.fetchBlob(i);
+    }
+    // CPU: decode what the playhead needs from bytes already in memory.
+    while (this.decoding.size < this.opts.decodeConcurrency) {
+      const i = this.nextToDecode();
+      if (i === undefined) break;
+      const blob = this.blobs.get(i);
+      if (!blob) break; // bytes not here yet; fetchBlob will pump again on arrival
+      this.decode(i, blob);
+    }
+  }
+
+  private fetchBlob(i: number) {
+    this.fetching.add(i);
+    const url = this.baseUrl + this.manifest.frames[i].path;
+    fetch(url)
+      .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`); return res.blob(); })
+      .then((blob) => {
+        if (this.disposed) return;
+        this.blobs.set(i, blob);
+        this.evictBlobs();
+      })
+      .catch(() => {
+        const n = (this.attempts.get(i) ?? 0) + 1;
+        this.attempts.set(i, n);
+        if (n >= MAX_ATTEMPTS) this.listeners.forEach((l) => l(i));
+        else setTimeout(() => this.pump(), 300 * n);
+      })
+      .finally(() => { this.fetching.delete(i); this.pump(); });
+  }
+
+  private decode(i: number, blob: Blob) {
+    this.decoding.add(i);
+    this.toSource(blob)
+      .then((src) => {
+        if (this.disposed) { if ('close' in src) src.close(); return; }
+        this.frames.set(i, src);
+        this.evict();
+        this.listeners.forEach((l) => l(i));
+      })
+      .catch(() => {
+        this.blobs.delete(i); // corrupt bytes: refetch
+        const n = (this.attempts.get(i) ?? 0) + 1;
+        this.attempts.set(i, n);
+        if (n >= MAX_ATTEMPTS) this.listeners.forEach((l) => l(i));
+      })
+      .finally(() => { this.decoding.delete(i); this.pump(); });
+  }
+
+  private toSource(blob: Blob): Promise<FrameSource> {
+    if (typeof createImageBitmap === 'function') return createImageBitmap(blob);
+    return new Promise<FrameSource>((resolve, reject) => {
+      const img = new Image();
+      const u = URL.createObjectURL(blob);
+      img.onload = () => { URL.revokeObjectURL(u); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(u); reject(new Error('decode failed')); };
+      img.src = u;
+    });
+  }
+
+  /** Nearest decoded frame to `index` (used while the exact one is still decoding). */
+  nearest(index: number): number {
+    let best = -1, bd = Infinity;
+    for (const i of this.frames.keys()) { const d = this.dist(i, index); if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+
+  private evictBlobs() {
+    const max = this.opts.blobAhead + this.opts.blobBehind + this.opts.maxDecoded + this.critical.length + 8;
+    while (this.blobs.size > max) {
+      let far = -1, farD = -1;
+      for (const i of this.blobs.keys()) {
+        if (this.pinned.has(i)) continue;
+        const d = this.dist(i, this.focusIndex);
+        if (d > farD) { farD = d; far = i; }
+      }
+      if (far < 0) break;
+      this.blobs.delete(far);
+    }
+  }
+
+  private evict() {
+    const protectedSet = new Set(this.critical);
+    while (this.frames.size > this.opts.maxDecoded) {
+      let far = -1, farD = -1;
+      for (const i of this.frames.keys()) {
+        if (this.pinned.has(i) || protectedSet.has(i)) continue;
+        const d = this.dist(i, this.focusIndex);
+        if (d > farD) { farD = d; far = i; }
+      }
+      if (far < 0) break;
+      const f = this.frames.get(far)!;
+      if ('close' in f) f.close();
+      this.frames.delete(far);
+    }
+  }
+}
+
+export function isConstrainedDevice() {
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  return matchMedia('(pointer: coarse)').matches || (mem !== undefined && mem <= 4);
+}
+
+export function createFrameCache(manifest: FrameManifest = frameManifest) {
+  const constrained = isConstrainedDevice();
+  const opts: FrameCacheOptions = constrained
+    ? { concurrency: 5, ahead: 18, behind: 8, maxDecoded: 40, blobAhead: 80, blobBehind: 30, decodeConcurrency: 2 }
+    : { concurrency: 8, ahead: 36, behind: 16, maxDecoded: 64, blobAhead: 240, blobBehind: 240, decodeConcurrency: 4 };
+  return { cache: new FrameCache(import.meta.env.BASE_URL, manifest, opts), constrained };
+}
+
+/** Cache for the 360° turntable: looping, bounded decoded window and bounded byte buffer (frames are ~1.1 MB each). */
+export function createRotationCache(manifest: FrameManifest = rotationManifest) {
+  const constrained = isConstrainedDevice();
+  const opts: FrameCacheOptions = constrained
+    ? { concurrency: 4, ahead: 14, behind: 8, maxDecoded: 30, blobAhead: 35, blobBehind: 35, decodeConcurrency: 2, loop: true }
+    : { concurrency: 6, ahead: 30, behind: 12, maxDecoded: 56, blobAhead: 70, blobBehind: 70, decodeConcurrency: 4, loop: true };
+  return { cache: new FrameCache(import.meta.env.BASE_URL, manifest, opts), constrained };
+}

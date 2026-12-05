@@ -1,0 +1,21 @@
+# Dependencies (recreate with `npm install`)
+node_modules/
+
+# Production build (recreate with `npm run build`; about 510 MB)
+dist/
+
+# Local tool settings and leftovers
+.claude/
+artifact/
+
+# OS / editor files
+.DS_Store
+*.log
+*.tmp
+
+# Credentials and local environment (never commit)
+.env
+.env.*
+*.pem
+*.key
+.npmrc

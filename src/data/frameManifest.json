@@ -1,0 +1,1209 @@
+{
+ "total": 240,
+ "width": 1280,
+ "height": 720,
+ "sourceFps": 24,
+ "totalBytes": 150827637,
+ "frames": [
+  {
+   "index": 0,
+   "path": "assets/starting/frame_0001.png",
+   "bytes": 120439
+  },
+  {
+   "index": 1,
+   "path": "assets/starting/frame_0002.png",
+   "bytes": 132371
+  },
+  {
+   "index": 2,
+   "path": "assets/starting/frame_0003.png",
+   "bytes": 135551
+  },
+  {
+   "index": 3,
+   "path": "assets/starting/frame_0004.png",
+   "bytes": 138448
+  },
+  {
+   "index": 4,
+   "path": "assets/starting/frame_0005.png",
+   "bytes": 139041
+  },
+  {
+   "index": 5,
+   "path": "assets/starting/frame_0006.png",
+   "bytes": 145458
+  },
+  {
+   "index": 6,
+   "path": "assets/starting/frame_0007.png",
+   "bytes": 147647
+  },
+  {
+   "index": 7,
+   "path": "assets/starting/frame_0008.png",
+   "bytes": 150917
+  },
+  {
+   "index": 8,
+   "path": "assets/starting/frame_0009.png",
+   "bytes": 152286
+  },
+  {
+   "index": 9,
+   "path": "assets/starting/frame_0010.png",
+   "bytes": 160699
+  },
+  {
+   "index": 10,
+   "path": "assets/starting/frame_0011.png",
+   "bytes": 163248
+  },
+  {
+   "index": 11,
+   "path": "assets/starting/frame_0012.png",
+   "bytes": 166969
+  },
+  {
+   "index": 12,
+   "path": "assets/starting/frame_0013.png",
+   "bytes": 175053
+  },
+  {
+   "index": 13,
+   "path": "assets/starting/frame_0014.png",
+   "bytes": 178765
+  },
+  {
+   "index": 14,
+   "path": "assets/starting/frame_0015.png",
+   "bytes": 182106
+  },
+  {
+   "index": 15,
+   "path": "assets/starting/frame_0016.png",
+   "bytes": 187081
+  },
+  {
+   "index": 16,
+   "path": "assets/starting/frame_0017.png",
+   "bytes": 196333
+  },
+  {
+   "index": 17,
+   "path": "assets/starting/frame_0018.png",
+   "bytes": 202810
+  },
+  {
+   "index": 18,
+   "path": "assets/starting/frame_0019.png",
+   "bytes": 207411
+  },
+  {
+   "index": 19,
+   "path": "assets/starting/frame_0020.png",
+   "bytes": 215001
+  },
+  {
+   "index": 20,
+   "path": "assets/starting/frame_0021.png",
+   "bytes": 231027
+  },
+  {
+   "index": 21,
+   "path": "assets/starting/frame_0022.png",
+   "bytes": 238696
+  },
+  {
+   "index": 22,
+   "path": "assets/starting/frame_0023.png",
+   "bytes": 244955
+  },
+  {
+   "index": 23,
+   "path": "assets/starting/frame_0024.png",
+   "bytes": 254076
+  },
+  {
+   "index": 24,
+   "path": "assets/starting/frame_0025.png",
+   "bytes": 271311
+  },
+  {
+   "index": 25,
+   "path": "assets/starting/frame_0026.png",
+   "bytes": 276376
+  },
+  {
+   "index": 26,
+   "path": "assets/starting/frame_0027.png",
+   "bytes": 273918
+  },
+  {
+   "index": 27,
+   "path": "assets/starting/frame_0028.png",
+   "bytes": 287902
+  },
+  {
+   "index": 28,
+   "path": "assets/starting/frame_0029.png",
+   "bytes": 298404
+  },
+  {
+   "index": 29,
+   "path": "assets/starting/frame_0030.png",
+   "bytes": 307114
+  },
+  {
+   "index": 30,
+   "path": "assets/starting/frame_0031.png",
+   "bytes": 314686
+  },
+  {
+   "index": 31,
+   "path": "assets/starting/frame_0032.png",
+   "bytes": 326432
+  },
+  {
+   "index": 32,
+   "path": "assets/starting/frame_0033.png",
+   "bytes": 335051
+  },
+  {
+   "index": 33,
+   "path": "assets/starting/frame_0034.png",
+   "bytes": 332236
+  },
+  {
+   "index": 34,
+   "path": "assets/starting/frame_0035.png",
+   "bytes": 337944
+  },
+  {
+   "index": 35,
+   "path": "assets/starting/frame_0036.png",
+   "bytes": 351275
+  },
+  {
+   "index": 36,
+   "path": "assets/starting/frame_0037.png",
+   "bytes": 384226
+  },
+  {
+   "index": 37,
+   "path": "assets/starting/frame_0038.png",
+   "bytes": 382287
+  },
+  {
+   "index": 38,
+   "path": "assets/starting/frame_0039.png",
+   "bytes": 393704
+  },
+  {
+   "index": 39,
+   "path": "assets/starting/frame_0040.png",
+   "bytes": 398727
+  },
+  {
+   "index": 40,
+   "path": "assets/starting/frame_0041.png",
+   "bytes": 428500
+  },
+  {
+   "index": 41,
+   "path": "assets/starting/frame_0042.png",
+   "bytes": 422181
+  },
+  {
+   "index": 42,
+   "path": "assets/starting/frame_0043.png",
+   "bytes": 422783
+  },
+  {
+   "index": 43,
+   "path": "assets/starting/frame_0044.png",
+   "bytes": 438573
+  },
+  {
+   "index": 44,
+   "path": "assets/starting/frame_0045.png",
+   "bytes": 463007
+  },
+  {
+   "index": 45,
+   "path": "assets/starting/frame_0046.png",
+   "bytes": 464910
+  },
+  {
+   "index": 46,
+   "path": "assets/starting/frame_0047.png",
+   "bytes": 474924
+  },
+  {
+   "index": 47,
+   "path": "assets/starting/frame_0048.png",
+   "bytes": 486742
+  },
+  {
+   "index": 48,
+   "path": "assets/starting/frame_0049.png",
+   "bytes": 511838
+  },
+  {
+   "index": 49,
+   "path": "assets/starting/frame_0050.png",
+   "bytes": 503792
+  },
+  {
+   "index": 50,
+   "path": "assets/starting/frame_0051.png",
+   "bytes": 507307
+  },
+  {
+   "index": 51,
+   "path": "assets/starting/frame_0052.png",
+   "bytes": 513952
+  },
+  {
+   "index": 52,
+   "path": "assets/starting/frame_0053.png",
+   "bytes": 530859
+  },
+  {
+   "index": 53,
+   "path": "assets/starting/frame_0054.png",
+   "bytes": 521076
+  },
+  {
+   "index": 54,
+   "path": "assets/starting/frame_0055.png",
+   "bytes": 527995
+  },
+  {
+   "index": 55,
+   "path": "assets/starting/frame_0056.png",
+   "bytes": 532769
+  },
+  {
+   "index": 56,
+   "path": "assets/starting/frame_0057.png",
+   "bytes": 555148
+  },
+  {
+   "index": 57,
+   "path": "assets/starting/frame_0058.png",
+   "bytes": 545455
+  },
+  {
+   "index": 58,
+   "path": "assets/starting/frame_0059.png",
+   "bytes": 555792
+  },
+  {
+   "index": 59,
+   "path": "assets/starting/frame_0060.png",
+   "bytes": 560038
+  },
+  {
+   "index": 60,
+   "path": "assets/starting/frame_0061.png",
+   "bytes": 588655
+  },
+  {
+   "index": 61,
+   "path": "assets/starting/frame_0062.png",
+   "bytes": 575588
+  },
+  {
+   "index": 62,
+   "path": "assets/starting/frame_0063.png",
+   "bytes": 585169
+  },
+  {
+   "index": 63,
+   "path": "assets/starting/frame_0064.png",
+   "bytes": 589130
+  },
+  {
+   "index": 64,
+   "path": "assets/starting/frame_0065.png",
+   "bytes": 614639
+  },
+  {
+   "index": 65,
+   "path": "assets/starting/frame_0066.png",
+   "bytes": 606624
+  },
+  {
+   "index": 66,
+   "path": "assets/starting/frame_0067.png",
+   "bytes": 624129
+  },
+  {
+   "index": 67,
+   "path": "assets/starting/frame_0068.png",
+   "bytes": 626349
+  },
+  {
+   "index": 68,
+   "path": "assets/starting/frame_0069.png",
+   "bytes": 658678
+  },
+  {
+   "index": 69,
+   "path": "assets/starting/frame_0070.png",
+   "bytes": 649904
+  },
+  {
+   "index": 70,
+   "path": "assets/starting/frame_0071.png",
+   "bytes": 665899
+  },
+  {
+   "index": 71,
+   "path": "assets/starting/frame_0072.png",
+   "bytes": 670721
+  },
+  {
+   "index": 72,
+   "path": "assets/starting/frame_0073.png",
+   "bytes": 700862
+  },
+  {
+   "index": 73,
+   "path": "assets/starting/frame_0074.png",
+   "bytes": 694261
+  },
+  {
+   "index": 74,
+   "path": "assets/starting/frame_0075.png",
+   "bytes": 711869
+  },
+  {
+   "index": 75,
+   "path": "assets/starting/frame_0076.png",
+   "bytes": 716351
+  },
+  {
+   "index": 76,
+   "path": "assets/starting/frame_0077.png",
+   "bytes": 750717
+  },
+  {
+   "index": 77,
+   "path": "assets/starting/frame_0078.png",
+   "bytes": 740309
+  },
+  {
+   "index": 78,
+   "path": "assets/starting/frame_0079.png",
+   "bytes": 756569
+  },
+  {
+   "index": 79,
+   "path": "assets/starting/frame_0080.png",
+   "bytes": 766858
+  },
+  {
+   "index": 80,
+   "path": "assets/starting/frame_0081.png",
+   "bytes": 788794
+  },
+  {
+   "index": 81,
+   "path": "assets/starting/frame_0082.png",
+   "bytes": 777075
+  },
+  {
+   "index": 82,
+   "path": "assets/starting/frame_0083.png",
+   "bytes": 779534
+  },
+  {
+   "index": 83,
+   "path": "assets/starting/frame_0084.png",
+   "bytes": 771470
+  },
+  {
+   "index": 84,
+   "path": "assets/starting/frame_0085.png",
+   "bytes": 784428
+  },
+  {
+   "index": 85,
+   "path": "assets/starting/frame_0086.png",
+   "bytes": 759509
+  },
+  {
+   "index": 86,
+   "path": "assets/starting/frame_0087.png",
+   "bytes": 756067
+  },
+  {
+   "index": 87,
+   "path": "assets/starting/frame_0088.png",
+   "bytes": 746558
+  },
+  {
+   "index": 88,
+   "path": "assets/starting/frame_0089.png",
+   "bytes": 751423
+  },
+  {
+   "index": 89,
+   "path": "assets/starting/frame_0090.png",
+   "bytes": 724896
+  },
+  {
+   "index": 90,
+   "path": "assets/starting/frame_0091.png",
+   "bytes": 720645
+  },
+  {
+   "index": 91,
+   "path": "assets/starting/frame_0092.png",
+   "bytes": 708323
+  },
+  {
+   "index": 92,
+   "path": "assets/starting/frame_0093.png",
+   "bytes": 715654
+  },
+  {
+   "index": 93,
+   "path": "assets/starting/frame_0094.png",
+   "bytes": 691438
+  },
+  {
+   "index": 94,
+   "path": "assets/starting/frame_0095.png",
+   "bytes": 685582
+  },
+  {
+   "index": 95,
+   "path": "assets/starting/frame_0096.png",
+   "bytes": 675714
+  },
+  {
+   "index": 96,
+   "path": "assets/starting/frame_0097.png",
+   "bytes": 680883
+  },
+  {
+   "index": 97,
+   "path": "assets/starting/frame_0098.png",
+   "bytes": 663166
+  },
+  {
+   "index": 98,
+   "path": "assets/starting/frame_0099.png",
+   "bytes": 650126
+  },
+  {
+   "index": 99,
+   "path": "assets/starting/frame_0100.png",
+   "bytes": 641399
+  },
+  {
+   "index": 100,
+   "path": "assets/starting/frame_0101.png",
+   "bytes": 630194
+  },
+  {
+   "index": 101,
+   "path": "assets/starting/frame_0102.png",
+   "bytes": 605814
+  },
+  {
+   "index": 102,
+   "path": "assets/starting/frame_0103.png",
+   "bytes": 583740
+  },
+  {
+   "index": 103,
+   "path": "assets/starting/frame_0104.png",
+   "bytes": 569876
+  },
+  {
+   "index": 104,
+   "path": "assets/starting/frame_0105.png",
+   "bytes": 547819
+  },
+  {
+   "index": 105,
+   "path": "assets/starting/frame_0106.png",
+   "bytes": 530157
+  },
+  {
+   "index": 106,
+   "path": "assets/starting/frame_0107.png",
+   "bytes": 507081
+  },
+  {
+   "index": 107,
+   "path": "assets/starting/frame_0108.png",
+   "bytes": 490554
+  },
+  {
+   "index": 108,
+   "path": "assets/starting/frame_0109.png",
+   "bytes": 481470
+  },
+  {
+   "index": 109,
+   "path": "assets/starting/frame_0110.png",
+   "bytes": 466000
+  },
+  {
+   "index": 110,
+   "path": "assets/starting/frame_0111.png",
+   "bytes": 452219
+  },
+  {
+   "index": 111,
+   "path": "assets/starting/frame_0112.png",
+   "bytes": 446414
+  },
+  {
+   "index": 112,
+   "path": "assets/starting/frame_0113.png",
+   "bytes": 430845
+  },
+  {
+   "index": 113,
+   "path": "assets/starting/frame_0114.png",
+   "bytes": 414660
+  },
+  {
+   "index": 114,
+   "path": "assets/starting/frame_0115.png",
+   "bytes": 394491
+  },
+  {
+   "index": 115,
+   "path": "assets/starting/frame_0116.png",
+   "bytes": 381178
+  },
+  {
+   "index": 116,
+   "path": "assets/starting/frame_0117.png",
+   "bytes": 364035
+  },
+  {
+   "index": 117,
+   "path": "assets/starting/frame_0118.png",
+   "bytes": 339008
+  },
+  {
+   "index": 118,
+   "path": "assets/starting/frame_0119.png",
+   "bytes": 323464
+  },
+  {
+   "index": 119,
+   "path": "assets/starting/frame_0120.png",
+   "bytes": 311256
+  },
+  {
+   "index": 120,
+   "path": "assets/starting/frame_0121.png",
+   "bytes": 308416
+  },
+  {
+   "index": 121,
+   "path": "assets/starting/frame_0122.png",
+   "bytes": 289103
+  },
+  {
+   "index": 122,
+   "path": "assets/starting/frame_0123.png",
+   "bytes": 289278
+  },
+  {
+   "index": 123,
+   "path": "assets/starting/frame_0124.png",
+   "bytes": 290672
+  },
+  {
+   "index": 124,
+   "path": "assets/starting/frame_0125.png",
+   "bytes": 298340
+  },
+  {
+   "index": 125,
+   "path": "assets/starting/frame_0126.png",
+   "bytes": 290483
+  },
+  {
+   "index": 126,
+   "path": "assets/starting/frame_0127.png",
+   "bytes": 297296
+  },
+  {
+   "index": 127,
+   "path": "assets/starting/frame_0128.png",
+   "bytes": 302160
+  },
+  {
+   "index": 128,
+   "path": "assets/starting/frame_0129.png",
+   "bytes": 317698
+  },
+  {
+   "index": 129,
+   "path": "assets/starting/frame_0130.png",
+   "bytes": 314263
+  },
+  {
+   "index": 130,
+   "path": "assets/starting/frame_0131.png",
+   "bytes": 321701
+  },
+  {
+   "index": 131,
+   "path": "assets/starting/frame_0132.png",
+   "bytes": 331279
+  },
+  {
+   "index": 132,
+   "path": "assets/starting/frame_0133.png",
+   "bytes": 343587
+  },
+  {
+   "index": 133,
+   "path": "assets/starting/frame_0134.png",
+   "bytes": 347533
+  },
+  {
+   "index": 134,
+   "path": "assets/starting/frame_0135.png",
+   "bytes": 357224
+  },
+  {
+   "index": 135,
+   "path": "assets/starting/frame_0136.png",
+   "bytes": 379960
+  },
+  {
+   "index": 136,
+   "path": "assets/starting/frame_0137.png",
+   "bytes": 389621
+  },
+  {
+   "index": 137,
+   "path": "assets/starting/frame_0138.png",
+   "bytes": 389777
+  },
+  {
+   "index": 138,
+   "path": "assets/starting/frame_0139.png",
+   "bytes": 400993
+  },
+  {
+   "index": 139,
+   "path": "assets/starting/frame_0140.png",
+   "bytes": 410148
+  },
+  {
+   "index": 140,
+   "path": "assets/starting/frame_0141.png",
+   "bytes": 434688
+  },
+  {
+   "index": 141,
+   "path": "assets/starting/frame_0142.png",
+   "bytes": 440098
+  },
+  {
+   "index": 142,
+   "path": "assets/starting/frame_0143.png",
+   "bytes": 451501
+  },
+  {
+   "index": 143,
+   "path": "assets/starting/frame_0144.png",
+   "bytes": 471186
+  },
+  {
+   "index": 144,
+   "path": "assets/starting/frame_0145.png",
+   "bytes": 506647
+  },
+  {
+   "index": 145,
+   "path": "assets/starting/frame_0146.png",
+   "bytes": 505495
+  },
+  {
+   "index": 146,
+   "path": "assets/starting/frame_0147.png",
+   "bytes": 514137
+  },
+  {
+   "index": 147,
+   "path": "assets/starting/frame_0148.png",
+   "bytes": 522899
+  },
+  {
+   "index": 148,
+   "path": "assets/starting/frame_0149.png",
+   "bytes": 538935
+  },
+  {
+   "index": 149,
+   "path": "assets/starting/frame_0150.png",
+   "bytes": 535335
+  },
+  {
+   "index": 150,
+   "path": "assets/starting/frame_0151.png",
+   "bytes": 540030
+  },
+  {
+   "index": 151,
+   "path": "assets/starting/frame_0152.png",
+   "bytes": 552836
+  },
+  {
+   "index": 152,
+   "path": "assets/starting/frame_0153.png",
+   "bytes": 571128
+  },
+  {
+   "index": 153,
+   "path": "assets/starting/frame_0154.png",
+   "bytes": 565912
+  },
+  {
+   "index": 154,
+   "path": "assets/starting/frame_0155.png",
+   "bytes": 567853
+  },
+  {
+   "index": 155,
+   "path": "assets/starting/frame_0156.png",
+   "bytes": 579415
+  },
+  {
+   "index": 156,
+   "path": "assets/starting/frame_0157.png",
+   "bytes": 592296
+  },
+  {
+   "index": 157,
+   "path": "assets/starting/frame_0158.png",
+   "bytes": 588517
+  },
+  {
+   "index": 158,
+   "path": "assets/starting/frame_0159.png",
+   "bytes": 597198
+  },
+  {
+   "index": 159,
+   "path": "assets/starting/frame_0160.png",
+   "bytes": 624132
+  },
+  {
+   "index": 160,
+   "path": "assets/starting/frame_0161.png",
+   "bytes": 671509
+  },
+  {
+   "index": 161,
+   "path": "assets/starting/frame_0162.png",
+   "bytes": 673959
+  },
+  {
+   "index": 162,
+   "path": "assets/starting/frame_0163.png",
+   "bytes": 667009
+  },
+  {
+   "index": 163,
+   "path": "assets/starting/frame_0164.png",
+   "bytes": 692034
+  },
+  {
+   "index": 164,
+   "path": "assets/starting/frame_0165.png",
+   "bytes": 695698
+  },
+  {
+   "index": 165,
+   "path": "assets/starting/frame_0166.png",
+   "bytes": 721411
+  },
+  {
+   "index": 166,
+   "path": "assets/starting/frame_0167.png",
+   "bytes": 706070
+  },
+  {
+   "index": 167,
+   "path": "assets/starting/frame_0168.png",
+   "bytes": 744665
+  },
+  {
+   "index": 168,
+   "path": "assets/starting/frame_0169.png",
+   "bytes": 757963
+  },
+  {
+   "index": 169,
+   "path": "assets/starting/frame_0170.png",
+   "bytes": 774888
+  },
+  {
+   "index": 170,
+   "path": "assets/starting/frame_0171.png",
+   "bytes": 797477
+  },
+  {
+   "index": 171,
+   "path": "assets/starting/frame_0172.png",
+   "bytes": 812616
+  },
+  {
+   "index": 172,
+   "path": "assets/starting/frame_0173.png",
+   "bytes": 808531
+  },
+  {
+   "index": 173,
+   "path": "assets/starting/frame_0174.png",
+   "bytes": 820940
+  },
+  {
+   "index": 174,
+   "path": "assets/starting/frame_0175.png",
+   "bytes": 846730
+  },
+  {
+   "index": 175,
+   "path": "assets/starting/frame_0176.png",
+   "bytes": 857972
+  },
+  {
+   "index": 176,
+   "path": "assets/starting/frame_0177.png",
+   "bytes": 850328
+  },
+  {
+   "index": 177,
+   "path": "assets/starting/frame_0178.png",
+   "bytes": 875871
+  },
+  {
+   "index": 178,
+   "path": "assets/starting/frame_0179.png",
+   "bytes": 889824
+  },
+  {
+   "index": 179,
+   "path": "assets/starting/frame_0180.png",
+   "bytes": 898740
+  },
+  {
+   "index": 180,
+   "path": "assets/starting/frame_0181.png",
+   "bytes": 889882
+  },
+  {
+   "index": 181,
+   "path": "assets/starting/frame_0182.png",
+   "bytes": 916637
+  },
+  {
+   "index": 182,
+   "path": "assets/starting/frame_0183.png",
+   "bytes": 928447
+  },
+  {
+   "index": 183,
+   "path": "assets/starting/frame_0184.png",
+   "bytes": 937616
+  },
+  {
+   "index": 184,
+   "path": "assets/starting/frame_0185.png",
+   "bytes": 926385
+  },
+  {
+   "index": 185,
+   "path": "assets/starting/frame_0186.png",
+   "bytes": 951649
+  },
+  {
+   "index": 186,
+   "path": "assets/starting/frame_0187.png",
+   "bytes": 960100
+  },
+  {
+   "index": 187,
+   "path": "assets/starting/frame_0188.png",
+   "bytes": 966234
+  },
+  {
+   "index": 188,
+   "path": "assets/starting/frame_0189.png",
+   "bytes": 968371
+  },
+  {
+   "index": 189,
+   "path": "assets/starting/frame_0190.png",
+   "bytes": 975406
+  },
+  {
+   "index": 190,
+   "path": "assets/starting/frame_0191.png",
+   "bytes": 975244
+  },
+  {
+   "index": 191,
+   "path": "assets/starting/frame_0192.png",
+   "bytes": 982316
+  },
+  {
+   "index": 192,
+   "path": "assets/starting/frame_0193.png",
+   "bytes": 995421
+  },
+  {
+   "index": 193,
+   "path": "assets/starting/frame_0194.png",
+   "bytes": 997414
+  },
+  {
+   "index": 194,
+   "path": "assets/starting/frame_0195.png",
+   "bytes": 998798
+  },
+  {
+   "index": 195,
+   "path": "assets/starting/frame_0196.png",
+   "bytes": 1000763
+  },
+  {
+   "index": 196,
+   "path": "assets/starting/frame_0197.png",
+   "bytes": 1012728
+  },
+  {
+   "index": 197,
+   "path": "assets/starting/frame_0198.png",
+   "bytes": 1011517
+  },
+  {
+   "index": 198,
+   "path": "assets/starting/frame_0199.png",
+   "bytes": 1010304
+  },
+  {
+   "index": 199,
+   "path": "assets/starting/frame_0200.png",
+   "bytes": 1013767
+  },
+  {
+   "index": 200,
+   "path": "assets/starting/frame_0201.png",
+   "bytes": 1026108
+  },
+  {
+   "index": 201,
+   "path": "assets/starting/frame_0202.png",
+   "bytes": 1024260
+  },
+  {
+   "index": 202,
+   "path": "assets/starting/frame_0203.png",
+   "bytes": 1022346
+  },
+  {
+   "index": 203,
+   "path": "assets/starting/frame_0204.png",
+   "bytes": 1018592
+  },
+  {
+   "index": 204,
+   "path": "assets/starting/frame_0205.png",
+   "bytes": 1031669
+  },
+  {
+   "index": 205,
+   "path": "assets/starting/frame_0206.png",
+   "bytes": 1026690
+  },
+  {
+   "index": 206,
+   "path": "assets/starting/frame_0207.png",
+   "bytes": 1027812
+  },
+  {
+   "index": 207,
+   "path": "assets/starting/frame_0208.png",
+   "bytes": 1025854
+  },
+  {
+   "index": 208,
+   "path": "assets/starting/frame_0209.png",
+   "bytes": 1039741
+  },
+  {
+   "index": 209,
+   "path": "assets/starting/frame_0210.png",
+   "bytes": 1039326
+  },
+  {
+   "index": 210,
+   "path": "assets/starting/frame_0211.png",
+   "bytes": 1033232
+  },
+  {
+   "index": 211,
+   "path": "assets/starting/frame_0212.png",
+   "bytes": 1032773
+  },
+  {
+   "index": 212,
+   "path": "assets/starting/frame_0213.png",
+   "bytes": 1044493
+  },
+  {
+   "index": 213,
+   "path": "assets/starting/frame_0214.png",
+   "bytes": 1042389
+  },
+  {
+   "index": 214,
+   "path": "assets/starting/frame_0215.png",
+   "bytes": 1035111
+  },
+  {
+   "index": 215,
+   "path": "assets/starting/frame_0216.png",
+   "bytes": 1035078
+  },
+  {
+   "index": 216,
+   "path": "assets/starting/frame_0217.png",
+   "bytes": 1047181
+  },
+  {
+   "index": 217,
+   "path": "assets/starting/frame_0218.png",
+   "bytes": 1042999
+  },
+  {
+   "index": 218,
+   "path": "assets/starting/frame_0219.png",
+   "bytes": 1036975
+  },
+  {
+   "index": 219,
+   "path": "assets/starting/frame_0220.png",
+   "bytes": 1036038
+  },
+  {
+   "index": 220,
+   "path": "assets/starting/frame_0221.png",
+   "bytes": 1047714
+  },
+  {
+   "index": 221,
+   "path": "assets/starting/frame_0222.png",
+   "bytes": 1045895
+  },
+  {
+   "index": 222,
+   "path": "assets/starting/frame_0223.png",
+   "bytes": 1046527
+  },
+  {
+   "index": 223,
+   "path": "assets/starting/frame_0224.png",
+   "bytes": 1049115
+  },
+  {
+   "index": 224,
+   "path": "assets/starting/frame_0225.png",
+   "bytes": 1063193
+  },
+  {
+   "index": 225,
+   "path": "assets/starting/frame_0226.png",
+   "bytes": 1063243
+  },
+  {
+   "index": 226,
+   "path": "assets/starting/frame_0227.png",
+   "bytes": 1061154
+  },
+  {
+   "index": 227,
+   "path": "assets/starting/frame_0228.png",
+   "bytes": 1059856
+  },
+  {
+   "index": 228,
+   "path": "assets/starting/frame_0229.png",
+   "bytes": 1072669
+  },
+  {
+   "index": 229,
+   "path": "assets/starting/frame_0230.png",
+   "bytes": 1065195
+  },
+  {
+   "index": 230,
+   "path": "assets/starting/frame_0231.png",
+   "bytes": 1061012
+  },
+  {
+   "index": 231,
+   "path": "assets/starting/frame_0232.png",
+   "bytes": 1063237
+  },
+  {
+   "index": 232,
+   "path": "assets/starting/frame_0233.png",
+   "bytes": 1076686
+  },
+  {
+   "index": 233,
+   "path": "assets/starting/frame_0234.png",
+   "bytes": 1069328
+  },
+  {
+   "index": 234,
+   "path": "assets/starting/frame_0235.png",
+   "bytes": 1065321
+  },
+  {
+   "index": 235,
+   "path": "assets/starting/frame_0236.png",
+   "bytes": 1065364
+  },
+  {
+   "index": 236,
+   "path": "assets/starting/frame_0237.png",
+   "bytes": 1076535
+  },
+  {
+   "index": 237,
+   "path": "assets/starting/frame_0238.png",
+   "bytes": 1068698
+  },
+  {
+   "index": 238,
+   "path": "assets/starting/frame_0239.png",
+   "bytes": 1067286
+  },
+  {
+   "index": 239,
+   "path": "assets/starting/frame_0240.png",
+   "bytes": 1076076
+  }
+ ]
+}
