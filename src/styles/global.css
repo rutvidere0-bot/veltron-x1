@@ -74,7 +74,7 @@ img, canvas, video { display: block; }
 }
 @media (max-width: 1024px) { .entrance { --entrance-length: 600vh; --entrance-length: 600svh; } }
 @media (max-width: 640px) and (orientation: portrait) { .entrance { --entrance-length: 520vh; --entrance-length: 520svh; } }
-.entrance[data-reduced] { height: 100vh; height: 100svh; }
+.entrance[data-reduced], .entrance[data-collapsed] { height: 100vh; height: 100svh; }
 
 .entrance-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--black); }
 /* Full-bleed stage: the whole viewport belongs to the showroom. Its size is the reference for every overlay (cq units). */

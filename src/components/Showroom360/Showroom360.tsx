@@ -6,6 +6,7 @@ import { RotationEngine } from '../../utils/rotationEngine';
 import type { FrameCache } from '../../utils/frameCache';
 import { COMPONENTS } from '../../data/components';
 import hotspotData from '../../data/hotspots.json';
+import rotationAngles from '../../data/rotationAngles.json';
 
 interface Anchor { id: string; component: string; x: number[]; y: number[]; v: number[] }
 const ANCHORS = (hotspotData as { anchors: Anchor[] }).anchors;
@@ -127,7 +128,7 @@ export function Showroom360({ cache }: Props) {
     surface.addEventListener('pointerdown', onDown);
 
     const engine = new RotationEngine({
-      cache, surface, startFrame: START_FRAME,
+      cache, surface, startFrame: START_FRAME, angles: rotationAngles as number[],
       getSequence: () => seqRef.current,
       onFrame: updateHotspots,
       onDragStart: () => { wasDrag = true; surface.dataset.dragged = 'true'; root.dataset.explore = 'true'; clearTimeout(revealT); setReveal(false); },

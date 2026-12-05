@@ -26,6 +26,12 @@ export interface FrameCacheOptions {
   decodeConcurrency: number;
   /** Treat the sequence as a seamless loop (360° turntable): indices wrap, distances are circular. */
   loop?: boolean;
+  /**
+   * After the prefetch window is full, download every remaining frame once, nearest first, so the whole
+   * sequence sits in the browser's HTTP cache. Only frames inside the byte window are kept in memory;
+   * the rest are re-read from the HTTP cache (milliseconds) when the playhead gets there.
+   */
+  warmAll?: boolean;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -48,6 +54,8 @@ export class FrameCache {
   private critical: number[] = [];
   private wanted: number[] = [];
   private focusIndex = 0;
+  /** Frames whose bytes have been downloaded at least once (so they are in the HTTP cache). */
+  private warmed = new Set<number>();
   private pinned: Set<number>;
   private disposed = false;
   private paused = false;
@@ -97,16 +105,24 @@ export class FrameCache {
     });
   }
 
-  /** Re-centre the prefetch window. Cheap; call when the target frame changes. */
-  focus(index: number, direction: 1 | -1 = 1) {
+  /**
+   * Re-centre the prefetch window. Cheap; call when the target frame changes.
+   * `stride` > 1 (fast drags) spaces the frames ahead so the decode budget goes to the frames that will
+   * actually be shown: at speed the screen skips frames, so decoding every one ahead only falls behind.
+   */
+  focus(index: number, direction: 1 | -1 = 1, stride = 1) {
     this.paused = false;
     index = this.wrapIdx(index);
     this.focusIndex = index;
+    stride = Math.max(1, Math.round(stride));
     const { ahead, behind } = this.opts;
     const n = this.manifest.total;
     const w: number[] = [index];
+    // The nearest few frames ahead are always wanted at full density, so slowing down never shows a gap.
+    const dense = stride > 1 ? Math.min(ahead, stride + 1) : 0;
+    for (let k = 1; k <= dense; k++) w.push(this.wrapIdx(index + direction * k));
     for (let k = 1; k <= Math.max(ahead, behind); k++) {
-      if (k <= ahead) w.push(this.wrapIdx(index + direction * k));
+      if (k <= ahead) w.push(this.wrapIdx(index + direction * k * stride));
       if (k <= behind) w.push(this.wrapIdx(index - direction * k));
     }
     this.wanted = [...new Set(w)].filter((i) => i >= 0 && i < n);
@@ -150,7 +166,22 @@ export class FrameCache {
       if (k <= blobAhead && ok(a)) return a;
       if (k <= blobBehind && ok(b)) return b;
     }
+    // Background warm-up: every other frame once, nearest first, into the HTTP cache.
+    if (this.opts.warmAll) {
+      const cold = (i: number) => ok(i) && !this.warmed.has(i);
+      for (let k = 1; k < n; k++) {
+        const a = this.wrapIdx(this.focusIndex + dir * k), b = this.wrapIdx(this.focusIndex - dir * k);
+        if (cold(a)) return a;
+        if (cold(b)) return b;
+      }
+    }
     return undefined;
+  }
+
+  /** Inside the byte window around the playhead (bytes outside it are left to the HTTP cache). */
+  private inBlobWindow(i: number) {
+    if (this.critical.includes(i) || this.wanted.includes(i) || this.pinned.has(i)) return true;
+    return this.dist(i, this.focusIndex) <= Math.max(this.opts.blobAhead, this.opts.blobBehind);
   }
 
   private pump() {
@@ -178,6 +209,8 @@ export class FrameCache {
       .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`); return res.blob(); })
       .then((blob) => {
         if (this.disposed) return;
+        this.warmed.add(i);
+        if (!this.inBlobWindow(i)) return; // warm-up fetch: now in the HTTP cache, don't hold the bytes
         this.blobs.set(i, blob);
         this.evictBlobs();
       })
@@ -262,19 +295,27 @@ export function isConstrainedDevice() {
   return matchMedia('(pointer: coarse)').matches || (mem !== undefined && mem <= 4);
 }
 
+/** The visitor asked to save data, or the connection is slow: only fetch what is near the playhead. */
+export function prefersLowData() {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!c && (c.saveData === true || /(^|-)(2g|3g)$/.test(c.effectiveType ?? ''));
+}
+
 export function createFrameCache(manifest: FrameManifest = frameManifest) {
   const constrained = isConstrainedDevice();
+  const warmAll = !prefersLowData();
   const opts: FrameCacheOptions = constrained
-    ? { concurrency: 5, ahead: 18, behind: 8, maxDecoded: 40, blobAhead: 80, blobBehind: 30, decodeConcurrency: 2 }
-    : { concurrency: 8, ahead: 36, behind: 16, maxDecoded: 64, blobAhead: 240, blobBehind: 240, decodeConcurrency: 4 };
+    ? { concurrency: 5, ahead: 18, behind: 8, maxDecoded: 40, blobAhead: 80, blobBehind: 30, decodeConcurrency: 2, warmAll }
+    : { concurrency: 8, ahead: 36, behind: 16, maxDecoded: 64, blobAhead: 240, blobBehind: 240, decodeConcurrency: 4, warmAll };
   return { cache: new FrameCache(import.meta.env.BASE_URL, manifest, opts), constrained };
 }
 
 /** Cache for the 360° turntable: looping, bounded decoded window and bounded byte buffer (frames are ~1.1 MB each). */
 export function createRotationCache(manifest: FrameManifest = rotationManifest) {
   const constrained = isConstrainedDevice();
+  const warmAll = !prefersLowData();
   const opts: FrameCacheOptions = constrained
-    ? { concurrency: 4, ahead: 14, behind: 8, maxDecoded: 30, blobAhead: 35, blobBehind: 35, decodeConcurrency: 2, loop: true }
-    : { concurrency: 6, ahead: 30, behind: 12, maxDecoded: 56, blobAhead: 70, blobBehind: 70, decodeConcurrency: 4, loop: true };
+    ? { concurrency: 4, ahead: 14, behind: 8, maxDecoded: 30, blobAhead: 35, blobBehind: 35, decodeConcurrency: 2, loop: true, warmAll }
+    : { concurrency: 6, ahead: 30, behind: 12, maxDecoded: 56, blobAhead: 70, blobBehind: 70, decodeConcurrency: 4, loop: true, warmAll };
   return { cache: new FrameCache(import.meta.env.BASE_URL, manifest, opts), constrained };
 }

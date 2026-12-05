@@ -75,6 +75,25 @@ export function CinematicEntrance({ cache, rotation, active }: Props) {
     cache.focus(0, 1);
     let stage = '';
     let armed = false;
+    let collapsed = false;
+    // The intro plays once per page load: when the hero is first reached, the scroll-driven entrance is removed
+    // and its section shrinks to one screen (as in reduced motion), so scrolling up shows the hero, never the intro.
+    // The scroll position is shifted by the removed height, so nothing on screen moves.
+    const collapse = (self: ScrollTrigger) => {
+      const el = wrapRef.current;
+      if (collapsed || !el) return;
+      collapsed = true;
+      self.kill();
+      const before = el.offsetHeight, y = window.scrollY;
+      el.dataset.collapsed = 'true';
+      const removed = before - el.offsetHeight;
+      window.scrollTo({ top: Math.max(el.offsetTop, y - removed), behavior: 'instant' });
+      st0.cur = st0.target = last;
+      cache.focus(last, 1);
+      schedule();
+      stage = 'hero';
+      setStage('hero');
+    };
     // Once the interactive car is live, free the entrance frames' memory (pinned first/last stay); they reload on scroll-back.
     let trimTimer = 0;
     const onLive = () => { clearTimeout(trimTimer); trimTimer = window.setTimeout(() => cache.trim(), 1500); };
@@ -85,6 +104,7 @@ export function CinematicEntrance({ cache, rotation, active }: Props) {
       end: 'bottom bottom',
       invalidateOnRefresh: true,
       onUpdate: (self) => {
+        if (collapsed) return;
         const p = self.progress;
         if (!armed && p > 0.45) { armed = true; window.dispatchEvent(new Event('veltron:arm360')); }
         setTarget(Math.round(progressToFrame(Math.min(1, p / FRAME_SPAN))));
@@ -93,6 +113,7 @@ export function CinematicEntrance({ cache, rotation, active }: Props) {
           stage = next;
           setStage(next);
         }
+        if (next === 'hero' && document.documentElement.dataset.stage === 'hero') collapse(self);
       },
     });
     const onResize = () => ScrollTrigger.refresh();

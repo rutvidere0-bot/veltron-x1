@@ -11,6 +11,9 @@ export interface RotationEngineOptions {
   /** A tap/click on the stage that did not hit a hotspot and did not drag. */
   onBackgroundTap: () => void;
   startFrame: number;
+  /** Cumulative turntable angle (degrees, 0 at frame 0, increasing) of every frame. When given, drag maps to
+   *  equal angles rather than equal frame counts, which evens out an eased source video. */
+  angles?: number[];
 }
 
 const TOUCH_SLOP = 10;
@@ -29,6 +32,9 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
  */
 export class RotationEngine {
   private n: number;
+  /** Position is kept in angle units: degrees with an angle table, frames without one. */
+  private ang: number[];
+  private period: number;
   private cur: number;
   private target: number;
   private shown = -1;
@@ -46,7 +52,10 @@ export class RotationEngine {
 
   constructor(private o: RotationEngineOptions) {
     this.n = o.cache.total;
-    this.cur = this.target = o.startFrame;
+    const table = o.angles && o.angles.length === this.n ? o.angles : null;
+    this.ang = table ?? Array.from({ length: this.n }, (_, i) => i);
+    this.period = table ? 360 : this.n;
+    this.cur = this.target = this.ang[o.startFrame];
     const s = o.surface;
     s.addEventListener('pointerdown', this.down);
     s.addEventListener('pointermove', this.move);
@@ -58,7 +67,22 @@ export class RotationEngine {
     this.offFrame = o.cache.onFrame(() => this.schedule());
   }
 
-  get frame() { return mod(Math.round(this.cur), this.n); }
+  get frame() { return mod(Math.round(this.frameAt(this.cur)), this.n); }
+
+  /** Fractional frame index (0 … n) shown at an angle. */
+  private frameAt(a: number) {
+    const w = mod(a, this.period), t = this.ang;
+    let lo = 0, hi = this.n - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (t[m] <= w) lo = m; else hi = m - 1; }
+    const next = lo + 1 < this.n ? t[lo + 1] : this.period;
+    return lo + (next > t[lo] ? (w - t[lo]) / (next - t[lo]) : 0);
+  }
+
+  /** The angle of the frame nearest to angle a, on the same turn as a. */
+  private snapAngle(a: number) {
+    const r = Math.round(this.frameAt(a));
+    return Math.floor(a / this.period) * this.period + (r >= this.n ? this.period : this.ang[r]);
+  }
   get isDragging() { return this.dragging; }
 
   setActive(on: boolean) {
@@ -67,7 +91,7 @@ export class RotationEngine {
     if (on) { this.shown = -1; this.schedule(); } // repaint the preserved angle
   }
 
-  /** Pixels of drag per frame: a full-width drag turns the car about 200°. */
+  /** Pixels of drag per degree (per frame without a table): a full-width drag turns the car about 200°. */
   private ppf() { return Math.min(7, Math.max(2.2, this.box.w / 215)); }
 
   private down = (e: PointerEvent) => {
@@ -114,7 +138,7 @@ export class RotationEngine {
     this.pid = -1;
     this.dragging = false;
     delete this.o.surface.dataset.dragging;
-    if (snap) { this.cur = this.target = Math.round(this.cur); this.schedule(); }
+    if (snap) { this.cur = this.target = this.snapAngle(this.cur); this.schedule(); }
   }
 
   private key = (e: KeyboardEvent) => {
@@ -137,10 +161,15 @@ export class RotationEngine {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.prev) / 1000));
     this.prev = now;
     const diff = this.target - this.cur;
+    const before = this.frameAt(this.cur);
     if (Math.abs(diff) < 0.02) this.cur = this.target;
     else this.cur += diff * (1 - Math.exp(-dt / (this.dragging ? DRAG_TAU : KEY_TAU)));
+    const pos = this.frameAt(this.cur);
+    // Frames advanced per screen refresh: at speed only every Nth frame is ever shown, so prefetch at that stride.
+    const moved = Math.abs(pos - before);
+    const stride = Math.min(8, Math.max(1, Math.round(Math.min(moved, this.n - moved))));
 
-    const want = mod(Math.round(this.cur), this.n);
+    const want = mod(Math.round(pos), this.n);
     const seq = this.o.getSequence();
     let drawn = want;
     let exact = seq?.render(want) ?? false;
@@ -148,20 +177,20 @@ export class RotationEngine {
       // Not decoded yet: use a decoded neighbour within a few frames, otherwise keep what is on screen.
       const near = this.o.cache.nearest(want);
       const d = near < 0 ? 99 : Math.min(Math.abs(near - want), this.n - Math.abs(near - want));
-      if (d <= 8 && seq.render(near)) drawn = near; else drawn = this.shown;
+      if (d <= Math.max(8, stride * 2) && seq.render(near)) drawn = near; else drawn = this.shown;
     }
     if (drawn !== this.shown && drawn >= 0) {
       this.shown = drawn;
-      this.o.cache.focus(want, this.dir);
+      this.o.cache.focus(want, this.dir, stride);
       this.o.onFrame(drawn);
     } else if (this.shown >= 0) {
-      this.o.cache.focus(want, this.dir);
+      this.o.cache.focus(want, this.dir, stride);
     }
 
     if (this.cur !== this.target || !exact) this.raf = requestAnimationFrame(this.tick);
     else {
       // keep numbers small: normalise the angle while idle
-      const k = Math.floor(this.cur / this.n) * this.n;
+      const k = Math.floor(this.cur / this.period) * this.period;
       if (k !== 0) { this.cur -= k; this.target -= k; this.startTarget -= k; }
     }
   };
