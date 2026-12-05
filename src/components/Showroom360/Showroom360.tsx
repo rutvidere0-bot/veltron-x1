@@ -3,7 +3,7 @@ import { FrameSequence, type FrameSequenceHandle } from '../FrameSequence/FrameS
 import { DragHint } from './DragHint';
 import { InfoPanel } from './InfoPanel';
 import { RotationEngine } from '../../utils/rotationEngine';
-import type { FrameCache } from '../../utils/frameCache';
+import { isConstrainedDevice, type FrameCache } from '../../utils/frameCache';
 import { COMPONENTS } from '../../data/components';
 import hotspotData from '../../data/hotspots.json';
 import rotationAngles from '../../data/rotationAngles.json';
@@ -13,6 +13,18 @@ const ANCHORS = (hotspotData as { anchors: Anchor[] }).anchors;
 
 /** The orientation that best matches the last frame of the scroll entrance (same camera, same pose). */
 const START_FRAME = 48;
+/** Phones/tablets: one frame every 10° stays decoded, so a fast swipe always has a frame within 5° to show. */
+const MOBILE = isConstrainedDevice();
+const MOBILE_FALLBACK_DEG = 5;
+const SKELETON = (() => {
+  const t = rotationAngles as number[], out = new Set<number>();
+  for (let a = 0; a < 360; a += 10) {
+    let best = 0;
+    for (let i = 1; i < t.length; i++) if (Math.abs(t[i] - a) < Math.abs(t[best] - a)) best = i;
+    out.add(best);
+  }
+  return [...out];
+})();
 const portraitSheet = () => matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
 const sideLabel = (id: string) => (id.endsWith('_L') ? ' (left)' : id.endsWith('_R') ? ' (right)' : '');
 
@@ -129,6 +141,7 @@ export function Showroom360({ cache }: Props) {
 
     const engine = new RotationEngine({
       cache, surface, startFrame: START_FRAME, angles: rotationAngles as number[],
+      fallbackDeg: MOBILE ? MOBILE_FALLBACK_DEG : undefined,
       getSequence: () => seqRef.current,
       onFrame: updateHotspots,
       onDragStart: () => { wasDrag = true; surface.dataset.dragged = 'true'; root.dataset.explore = 'true'; clearTimeout(revealT); setReveal(false); },
@@ -150,7 +163,7 @@ export function Showroom360({ cache }: Props) {
       if (live) return;
       live = true;
       engine.setActive(true);
-      if (!full) { full = true; cache.releaseCritical(); cache.setConcurrency(6); }
+      if (!full) { full = true; cache.releaseCritical(); cache.setConcurrency(6); if (MOBILE) cache.setSkeleton(SKELETON); }
       layer.dataset.live = 'true';
       surface.tabIndex = 0;
       updateHotspots(engine.frame);

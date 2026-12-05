@@ -14,6 +14,9 @@ export interface RotationEngineOptions {
   /** Cumulative turntable angle (degrees, 0 at frame 0, increasing) of every frame. When given, drag maps to
    *  equal angles rather than equal frame counts, which evens out an eased source video. */
   angles?: number[];
+  /** Mobile: while the exact frame is still decoding, show the nearest decoded one if it is within this many degrees
+   *  (or within twice the angle turned this screen refresh). Without it, the frame-count rule below applies. */
+  fallbackDeg?: number;
 }
 
 const TOUCH_SLOP = 10;
@@ -161,7 +164,7 @@ export class RotationEngine {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.prev) / 1000));
     this.prev = now;
     const diff = this.target - this.cur;
-    const before = this.frameAt(this.cur);
+    const before = this.frameAt(this.cur), beforeA = this.cur;
     if (Math.abs(diff) < 0.02) this.cur = this.target;
     else this.cur += diff * (1 - Math.exp(-dt / (this.dragging ? DRAG_TAU : KEY_TAU)));
     const pos = this.frameAt(this.cur);
@@ -176,8 +179,16 @@ export class RotationEngine {
     if (!exact && seq) {
       // Not decoded yet: use a decoded neighbour within a few frames, otherwise keep what is on screen.
       const near = this.o.cache.nearest(want);
-      const d = near < 0 ? 99 : Math.min(Math.abs(near - want), this.n - Math.abs(near - want));
-      if (d <= Math.max(8, stride * 2) && seq.render(near)) drawn = near; else drawn = this.shown;
+      let close: boolean;
+      if (near < 0) close = false;
+      else if (this.o.fallbackDeg !== undefined) {
+        const da = Math.abs(this.ang[near] - this.ang[want]), circ = Math.min(da, this.period - da);
+        close = circ <= Math.max(this.o.fallbackDeg, Math.abs(this.cur - beforeA) * 2);
+      } else {
+        const d = Math.min(Math.abs(near - want), this.n - Math.abs(near - want));
+        close = d <= Math.max(8, stride * 2);
+      }
+      if (close && seq.render(near)) drawn = near; else drawn = this.shown;
     }
     if (drawn !== this.shown && drawn >= 0) {
       this.shown = drawn;

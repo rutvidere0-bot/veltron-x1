@@ -32,7 +32,53 @@ export interface FrameCacheOptions {
    * the rest are re-read from the HTTP cache (milliseconds) when the playhead gets there.
    */
   warmAll?: boolean;
+  /** Decode in background workers instead of on the main thread (used on touch WebKit, i.e. iPhone/iPad). */
+  offThreadDecode?: boolean;
 }
+
+/**
+ * Small pool of decode workers, shared by every cache that asks for it. In WebKit, createImageBitmap on the main
+ * thread decodes synchronously (measured in Safari: up to 36 ms stalls per batch), which delays touch events and
+ * painting; in a worker the same decode runs beside the page. Falls back to main-thread decoding if workers fail.
+ */
+class DecodePool {
+  private workers: Worker[] = [];
+  private pending = new Map<number, { resolve: (b: ImageBitmap) => void; reject: (e: Error) => void }>();
+  private seq = 0;
+  broken = false;
+  constructor(size: number) {
+    try {
+      for (let k = 0; k < size; k++) {
+        const w = new Worker(new URL('./decodeWorker.ts', import.meta.url), { type: 'module' });
+        w.onmessage = (e: MessageEvent<{ id: number; bmp: ImageBitmap | null }>) => {
+          const p = this.pending.get(e.data.id);
+          if (!p) return;
+          this.pending.delete(e.data.id);
+          if (e.data.bmp) p.resolve(e.data.bmp); else p.reject(new Error('decode failed'));
+        };
+        w.onerror = () => this.fail();
+        this.workers.push(w);
+      }
+    } catch { this.fail(); }
+  }
+  private fail() {
+    this.broken = true;
+    this.workers.forEach((w) => w.terminate());
+    this.workers = [];
+    this.pending.forEach((p) => p.reject(new Error('worker unavailable')));
+    this.pending.clear();
+  }
+  decode(blob: Blob): Promise<ImageBitmap> {
+    if (this.broken || !this.workers.length) return Promise.reject(new Error('worker unavailable'));
+    const id = this.seq++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.workers[id % this.workers.length].postMessage({ id, blob });
+    });
+  }
+}
+let pool: DecodePool | null = null;
+const decodePool = () => (pool ??= new DecodePool(2));
 
 const MAX_ATTEMPTS = 3;
 
@@ -57,6 +103,8 @@ export class FrameCache {
   /** Frames whose bytes have been downloaded at least once (so they are in the HTTP cache). */
   private warmed = new Set<number>();
   private pinned: Set<number>;
+  /** Evenly spaced frames kept decoded around the whole loop (mobile), so a fast swipe always has a close frame to show. */
+  private skeleton = new Set<number>();
   private disposed = false;
   private paused = false;
 
@@ -92,6 +140,9 @@ export class FrameCache {
   /** Load these frames first and exempt them from eviction until released. */
   setCritical(indices: number[]) { this.critical = indices; this.pump(); }
   releaseCritical() { this.critical = []; }
+  /** Keep these frames decoded (outside the moving window's budget); loaded after the window around the playhead. */
+  setSkeleton(indices: number[]) { this.skeleton = new Set(indices); this.pump(); }
+  private needsSkeleton(i: number) { return this.skeleton.has(i) && !this.frames.has(i); }
 
   /** Resolves true when every index is decoded, false on timeout/failure. */
   whenLoaded(indices: number[], timeoutMs: number): Promise<boolean> {
@@ -150,6 +201,7 @@ export class FrameCache {
     const ok = (i: number) => !this.frames.has(i) && !this.decoding.has(i) && (this.attempts.get(i) ?? 0) < MAX_ATTEMPTS;
     for (const i of this.critical) if (ok(i)) return i;
     for (const i of this.wanted) if (ok(i)) return i;
+    for (const i of this.skeleton) if (ok(i) && this.blobs.has(i)) return i;
     return undefined;
   }
 
@@ -159,6 +211,7 @@ export class FrameCache {
     const ok = (i: number) => i >= 0 && i < n && !this.blobs.has(i) && !this.fetching.has(i) && !this.frames.has(i) && (this.attempts.get(i) ?? 0) < MAX_ATTEMPTS;
     for (const i of this.critical) if (ok(i)) return i;
     for (const i of this.wanted) if (ok(i)) return i;
+    for (const i of this.skeleton) if (ok(i)) return i;
     const dir = this.wanted.length > 1 ? Math.sign(this.wanted[1] - this.wanted[0]) || 1 : 1;
     const { blobAhead, blobBehind } = this.opts;
     for (let k = 1; k <= Math.max(blobAhead, blobBehind); k++) {
@@ -180,7 +233,7 @@ export class FrameCache {
 
   /** Inside the byte window around the playhead (bytes outside it are left to the HTTP cache). */
   private inBlobWindow(i: number) {
-    if (this.critical.includes(i) || this.wanted.includes(i) || this.pinned.has(i)) return true;
+    if (this.critical.includes(i) || this.wanted.includes(i) || this.pinned.has(i) || this.needsSkeleton(i)) return true;
     return this.dist(i, this.focusIndex) <= Math.max(this.opts.blobAhead, this.opts.blobBehind);
   }
 
@@ -242,6 +295,10 @@ export class FrameCache {
   }
 
   private toSource(blob: Blob): Promise<FrameSource> {
+    if (this.opts.offThreadDecode && typeof Worker === 'function' && typeof createImageBitmap === 'function') {
+      const p = decodePool();
+      if (!p.broken) return p.decode(blob).catch(() => createImageBitmap(blob));
+    }
     if (typeof createImageBitmap === 'function') return createImageBitmap(blob);
     return new Promise<FrameSource>((resolve, reject) => {
       const img = new Image();
@@ -264,7 +321,7 @@ export class FrameCache {
     while (this.blobs.size > max) {
       let far = -1, farD = -1;
       for (const i of this.blobs.keys()) {
-        if (this.pinned.has(i)) continue;
+        if (this.pinned.has(i) || this.needsSkeleton(i)) continue;
         const d = this.dist(i, this.focusIndex);
         if (d > farD) { farD = d; far = i; }
       }
@@ -275,10 +332,12 @@ export class FrameCache {
 
   private evict() {
     const protectedSet = new Set(this.critical);
-    while (this.frames.size > this.opts.maxDecoded) {
+    let skel = 0;
+    for (const i of this.skeleton) if (this.frames.has(i)) skel++;
+    while (this.frames.size - skel > this.opts.maxDecoded) {
       let far = -1, farD = -1;
       for (const i of this.frames.keys()) {
-        if (this.pinned.has(i) || protectedSet.has(i)) continue;
+        if (this.pinned.has(i) || protectedSet.has(i) || this.skeleton.has(i)) continue;
         const d = this.dist(i, this.focusIndex);
         if (d > farD) { farD = d; far = i; }
       }
@@ -293,6 +352,14 @@ export class FrameCache {
 export function isConstrainedDevice() {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   return matchMedia('(pointer: coarse)').matches || (mem !== undefined && mem <= 4);
+}
+
+/** Touch device running WebKit: every iPhone/iPad browser, and Safari. */
+export function isTouchWebKit() {
+  const ua = navigator.userAgent;
+  const webkit = /AppleWebKit/.test(ua) && !/Chrome\/|Chromium|Edg\/|Android/.test(ua);
+  const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
+  return webkit && touch;
 }
 
 /** The visitor asked to save data, or the connection is slow: only fetch what is near the playhead. */
@@ -315,7 +382,7 @@ export function createRotationCache(manifest: FrameManifest = rotationManifest) 
   const constrained = isConstrainedDevice();
   const warmAll = !prefersLowData();
   const opts: FrameCacheOptions = constrained
-    ? { concurrency: 4, ahead: 14, behind: 8, maxDecoded: 30, blobAhead: 35, blobBehind: 35, decodeConcurrency: 2, loop: true, warmAll }
+    ? { concurrency: 4, ahead: 16, behind: 8, maxDecoded: 30, blobAhead: 24, blobBehind: 24, decodeConcurrency: 3, loop: true, warmAll, offThreadDecode: isTouchWebKit() }
     : { concurrency: 6, ahead: 30, behind: 12, maxDecoded: 56, blobAhead: 70, blobBehind: 70, decodeConcurrency: 4, loop: true, warmAll };
   return { cache: new FrameCache(import.meta.env.BASE_URL, manifest, opts), constrained };
 }
